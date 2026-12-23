@@ -1,12 +1,20 @@
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import express from "express";
+import express, { type RequestHandler } from "express";
 import * as helmetModule from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { apiRouter } from "./routes/index.js";
 
-const helmet = helmetModule.default;
+/**
+ * Helmet 9 ships dual ESM/CJS exports whose declaration file resolves differently
+ * under local `NodeNext` builds vs Vercel's `@vercel/node` TypeScript compiler.
+ */
+type HelmetFactory = () => RequestHandler;
+const helmet: HelmetFactory =
+  typeof helmetModule === "function"
+    ? (helmetModule as unknown as HelmetFactory)
+    : (helmetModule.default as unknown as HelmetFactory);
 
 export function createApp() {
   const app = express();
