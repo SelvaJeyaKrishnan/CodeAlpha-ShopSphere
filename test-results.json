@@ -1,0 +1,115 @@
+{
+  "timestamp": "2026-12-23T10:00:00.000Z",
+  "project": "CodeAlpha_ShopSphere",
+  "productionFrontend": "https://frontend-sigma-three-59.vercel.app",
+  "productionBackend": "https://shopsphere-backend-murex.vercel.app",
+  "verifiedCommit": "72f3410",
+  "localUncommittedFix": "frontend/src/components/catalogue/catalogue-client.tsx",
+  "totals": {
+    "total": 83,
+    "passed": 83,
+    "failed": 0,
+    "skipped": 0
+  },
+  "suites": [
+    {
+      "name": "Backend Unit & Integration Tests",
+      "command": "npm --prefix backend test",
+      "total": 34,
+      "passed": 34,
+      "failed": 0,
+      "skipped": 0,
+      "exitCode": 0,
+      "subSuites": [
+        { "name": "Phase 4.5 Admin Customers, Analytics, Settings & Profile APIs", "passed": 5, "failed": 0 },
+        { "name": "Phase 3.3 Authentication & RBAC Integration", "passed": 9, "failed": 0 },
+        { "name": "Phase 3.5 Cart & Wishlist APIs", "passed": 5, "failed": 0 },
+        { "name": "Phase 3.4 Category & Product APIs", "passed": 5, "failed": 0 },
+        { "name": "Phase 4.4 Resend Password Reset Email Service", "passed": 5, "failed": 0 },
+        { "name": "Phase 3.6 Addresses, Checkout & Orders APIs", "passed": 5, "failed": 0 }
+      ]
+    },
+    {
+      "name": "Static Checks, Builds & Prisma Validation",
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "checks": [
+        { "name": "frontend typecheck", "status": "PASS", "exitCode": 0 },
+        { "name": "frontend lint", "status": "PASS", "exitCode": 0 },
+        { "name": "frontend build (28/28 routes)", "status": "PASS", "exitCode": 0 },
+        { "name": "backend typecheck", "status": "PASS", "exitCode": 0 },
+        { "name": "backend lint", "status": "PASS", "exitCode": 0 },
+        { "name": "backend build", "status": "PASS", "exitCode": 0 },
+        { "name": "prisma validate", "status": "PASS", "exitCode": 0 }
+      ]
+    },
+    {
+      "name": "Live Production Endpoint Checks",
+      "total": 12,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "checks": [
+        { "target": "BE /", "httpStatus": 404, "status": "PASS", "note": "Clean Express 404; prior 500 resolved by 72f3410" },
+        { "target": "BE /api/v1/health", "httpStatus": 200, "status": "PASS" },
+        { "target": "BE /api/v1/categories", "httpStatus": 200, "status": "PASS" },
+        { "target": "BE /api/v1/products", "httpStatus": 200, "status": "PASS" },
+        { "target": "FE /", "httpStatus": 200, "status": "PASS" },
+        { "target": "FE /shop", "httpStatus": 200, "status": "PASS" },
+        { "target": "FE /product/acoustic-studio-xm5", "httpStatus": 200, "status": "PASS" },
+        { "target": "FE /cart", "httpStatus": 200, "status": "PASS" },
+        { "target": "FE /auth/sign-in", "httpStatus": 200, "status": "PASS" },
+        { "target": "FE /auth/sign-up", "httpStatus": 200, "status": "PASS" },
+        { "target": "FE /legal/terms", "httpStatus": 200, "status": "PASS" },
+        { "target": "FE /legal/privacy", "httpStatus": 200, "status": "PASS" }
+      ]
+    },
+    {
+      "name": "Playwright Real-Chrome Production QA",
+      "total": 23,
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "notes": [
+        "Homepage verified 20/20 images loaded after scroll (brokenCount=0).",
+        "Catalogue loaded live products from production backend (9/9 images loaded).",
+        "Mobile 390x844 verified zero horizontal overflow on /, /shop, /product/acoustic-studio-xm5, /cart, /auth/sign-in.",
+        "Unauthenticated /account and /admin redirected to /auth/sign-in."
+      ]
+    },
+    {
+      "name": "Playwright Real-Chrome Local E2E (verify-fixes.mjs)",
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "checks": [
+        { "name": "LOCAL_SEARCH_ACOUSTIC", "status": "PASS" },
+        { "name": "LOCAL_EMPTY_SEARCH", "status": "PASS" },
+        { "name": "LOCAL_UI_SIGNUP", "status": "PASS" },
+        { "name": "LOCAL_SESSION_PERSIST", "status": "PASS" },
+        { "name": "LOCAL_CUSTOMER_ADMIN_BLOCK", "status": "PASS" },
+        { "name": "LOCAL_CART_PERSIST", "status": "PASS" },
+        { "name": "LOCAL_CLEANUP", "status": "PASS" }
+      ]
+    }
+  ],
+  "bugsFixed": [
+    {
+      "id": "BUG-001",
+      "status": "FIXED_AND_DEPLOYED",
+      "commit": "72f3410",
+      "summary": "Backend root / returned 500 due to Vercel Express auto-detection expecting default export in src/app.ts.",
+      "files": ["backend/src/app.ts", "backend/vercel.json"]
+    },
+    {
+      "id": "BUG-002",
+      "status": "FIXED_LOCALLY_VERIFIED",
+      "commit": null,
+      "summary": "Header search and client-side /shop?... URL changes did not update CatalogueClient state because searchParams were only read on initial mount.",
+      "files": ["frontend/src/components/catalogue/catalogue-client.tsx"]
+    }
+  ]
+}

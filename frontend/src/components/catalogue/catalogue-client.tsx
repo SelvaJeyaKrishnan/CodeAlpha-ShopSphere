@@ -79,7 +79,9 @@ function mapSortToApi(sort: SortOption): ApiProductListQuery["sort"] {
 
 export function CatalogueClient() {
   const searchParams = useSearchParams();
+  const searchParamsKey = searchParams.toString();
 
+  const [syncedParamsKey, setSyncedParamsKey] = useState(searchParamsKey);
   const [query, setQuery] = useState<string>(() => searchParams.get("q") ?? "");
   const [collection, setCollection] = useState<CollectionFilter>(() =>
     parseInitialCollection(searchParams.get("filter")),
@@ -108,6 +110,23 @@ export function CatalogueClient() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+
+  // Sync local filter/search state when navigating between `/shop?...` URLs client-side
+  // (e.g. submitting the header search bar or clicking Deals / New Arrivals while on `/shop`).
+  if (searchParamsKey !== syncedParamsKey) {
+    setSyncedParamsKey(searchParamsKey);
+    const nextCat = searchParams.get("category") ?? searchParams.get("cat");
+    const nextFilter = searchParams.get("filter");
+    setQuery(searchParams.get("q") ?? "");
+    setCollection(parseInitialCollection(nextFilter));
+    setFilters({
+      ...EMPTY_FILTERS,
+      categories: nextCat ? [nextCat.trim().toLowerCase()] : [],
+      discount20Plus: nextFilter === "deals",
+    });
+    setCurrentPage(1);
+    setIsLoading(true);
+  }
 
   // Load live categories once from Express API.
   useEffect(() => {
