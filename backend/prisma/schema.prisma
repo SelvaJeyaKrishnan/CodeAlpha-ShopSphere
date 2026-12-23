@@ -1,0 +1,256 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  customer
+  store_admin
+  ops_manager
+}
+
+enum OrderStatus {
+  pending
+  confirmed
+  processing
+  shipped
+  delivered
+  cancelled
+  refunded
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  failed
+  refunded
+}
+
+enum DeliveryMethod {
+  standard
+  express
+}
+
+model User {
+  id                  String               @id @default(cuid())
+  email               String               @unique
+  passwordHash        String
+  fullName            String
+  phone               String?
+  role                UserRole             @default(customer)
+  isActive            Boolean              @default(true)
+  termsAcceptedAt     DateTime?
+  addresses           Address[]
+  cartItems           CartItem[]
+  wishlist            WishlistItem[]
+  orders              Order[]
+  passwordResetTokens PasswordResetToken[]
+  refreshSessions     RefreshSession[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  @@index([role])
+  @@map("users")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+model RefreshSession {
+  id                  String    @id @default(cuid())
+  userId              String
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  familyId            String
+  tokenHash           String    @unique
+  expiresAt           DateTime
+  revokedAt           DateTime?
+  replacedByTokenHash String?
+  createdAt           DateTime  @default(now())
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_sessions")
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("categories")
+}
+
+model Product {
+  id                  String         @id @default(cuid())
+  sku                 String         @unique
+  name                String
+  slug                String         @unique
+  brand               String?
+  description         String
+  priceCents          Int
+  compareAtPriceCents Int?
+  stockQuantity       Int            @default(0)
+  reorderThreshold    Int            @default(10)
+  specs               Json?
+  isActive            Boolean        @default(true)
+  isFeatured          Boolean        @default(false)
+  isTrending          Boolean        @default(false)
+  isBestSeller        Boolean        @default(false)
+  isNew               Boolean        @default(false)
+  ratingAverage       Float          @default(0)
+  reviewCount         Int            @default(0)
+  imageUrls           String[]
+  categoryId          String
+  category            Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  cartItems           CartItem[]
+  wishlistItems       WishlistItem[]
+  orderItems          OrderItem[]
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@index([stockQuantity])
+  @@index([isActive, isFeatured])
+  @@index([isActive, isTrending])
+  @@index([isActive, isBestSeller])
+  @@index([isActive, isNew])
+  @@map("products")
+}
+
+model Address {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label         String?
+  recipientName String
+  line1         String
+  line2         String?
+  city          String
+  state         String?
+  postalCode    String
+  countryCode   String   @db.Char(2)
+  phone         String?
+  isDefault     Boolean  @default(false)
+  orders        Order[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+model CartItem {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  selectedColor String   @default("")
+  selectedSize  String   @default("")
+  quantity      Int      @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, productId, selectedColor, selectedSize])
+  @@index([userId])
+  @@map("cart_items")
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+  @@map("wishlist_items")
+}
+
+model Order {
+  id                      String         @id @default(cuid())
+  orderNumber             String         @unique
+  idempotencyKey          String?
+  userId                  String
+  user                    User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  shippingAddressId       String?
+  shippingAddress         Address?       @relation(fields: [shippingAddressId], references: [id], onDelete: SetNull)
+  shippingAddressSnapshot Json?
+  status                  OrderStatus    @default(pending)
+  paymentStatus           PaymentStatus  @default(pending)
+  paymentMethodLabel      String?
+  deliveryMethod          DeliveryMethod @default(standard)
+  trackingNote            String?
+  subtotalCents           Int
+  discountCents           Int            @default(0)
+  shippingCents           Int            @default(0)
+  taxCents                Int            @default(0)
+  totalCents              Int
+  currency                String         @default("USD") @db.Char(3)
+  items                   OrderItem[]
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  sku            String?
+  productName    String
+  variantLabel   String?
+  imageUrl       String?
+  unitPriceCents Int
+  quantity       Int
+  lineTotalCents Int
+  createdAt      DateTime @default(now())
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model StoreSettings {
+  id                         String   @id @default("default")
+  storeName                  String   @default("ShopSphere")
+  supportEmail               String   @default("support@shopsphere.example.com")
+  currency                   String   @default("USD") @db.Char(3)
+  defaultShippingCents       Int      @default(1500)
+  freeShippingThresholdCents Int      @default(15000)
+  codEnabled                 Boolean  @default(true)
+  updatedAt                  DateTime @updatedAt
+
+  @@map("store_settings")
+}
