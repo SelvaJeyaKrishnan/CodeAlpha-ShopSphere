@@ -5,7 +5,7 @@
 **Stack:** Next.js `16.5.3` (App Router) · React `19.2` · TypeScript `5.9` · Tailwind CSS `v4` · Express `5.3` · Node.js `24` · Prisma `6.19.3` · Neon PostgreSQL `18.7`  
 **Production Frontend:** `https://frontend-sigma-three-59.vercel.app`  
 **Production Backend:** `https://shopsphere-backend-murex.vercel.app`  
-**Latest Verified Commit:** `72f3410` *(plus uncommitted local fix in `frontend/src/components/catalogue/catalogue-client.tsx`)*
+**Latest Verified Commit:** `ea48a9d` (`BUG-002` deployed & verified live on Vercel)
 
 ---
 
@@ -36,7 +36,7 @@
 - **Fix:** Added `export default app;` in `backend/src/app.ts` and removed `"framework": null` from `backend/vercel.json`.
 - **Verification:** `GET /` now returns clean Express JSON `404` (no `500`); `/api/v1/health`, `/api/v1/categories`, and `/api/v1/products` all return `200`.
 
-### BUG-002 (Fixed Locally — Verified in Playwright, Pending Push/Deploy)
+### BUG-002 (Fixed in `ea48a9d` — Production Verified Live)
 - **Workflow:** Searching from the header search bar or navigating between `/shop?...` URLs client-side (e.g., `/shop?q=...`, `/shop?category=...`, `/shop?filter=deals`).
 - **Symptom:** While already on `/shop`, submitting a new search query in the header updated the browser URL to `/shop?q=zzznomatchqa999`, but the product list stayed stuck showing the previous results (`Showing 9 of 14 matching products`).
 - **Root Cause:** In `frontend/src/components/catalogue/catalogue-client.tsx`, `query`, `collection`, and `filters` were initialized via `useState(() => searchParams.get(...))`, which runs only on initial mount and ignores subsequent client-side `searchParams` changes.
@@ -49,6 +49,13 @@
   - Playwright real-Chrome test on `http://localhost:3000/shop`:
     - `LOCAL_SEARCH_ACOUSTIC`: **PASS**
     - `LOCAL_EMPTY_SEARCH`: **PASS**
+  - Playwright real-Chrome live production verification on `https://frontend-sigma-three-59.vercel.app` (after Vercel deployed `ea48a9d`):
+    - `PROD_HEADER_SEARCH_ACOUSTIC` (`/shop?q=Acoustic`): **PASS**
+    - `PROD_HEADER_SEARCH_EMPTY` (`/shop?q=zzznomatchqa999`): **PASS**
+    - `PROD_FILTER_NEW` (`/shop?filter=new`): **PASS**
+    - `PROD_FILTER_DEALS` (`/shop?filter=deals`): **PASS**
+    - `PROD_CATEGORY_ELECTRONICS` (`/shop?category=electronics`): **PASS**
+    - *(Note: Desktop header links `New Arrivals` / `Deals` point to `/#new-arrivals` and `/#deals`; mobile bottom nav `Deals` points to `/shop?filter=deals`.)*
 
 ---
 
@@ -110,8 +117,7 @@
 ---
 
 ## Remaining Issues & Pre-Demo Notes
-1. **Deploy BUG-002 fix to Vercel:** `frontend/src/components/catalogue/catalogue-client.tsx` is verified locally; commit & push to `origin main` so the production frontend picks up the live header-search fix.
-2. **Resend live email delivery:** Requires a verified sending domain plus live `RESEND_API_KEY` and `EMAIL_FROM` in Vercel.
-3. **Neon password hygiene:** Rotate the Neon database password once more directly in the Neon Console + Vercel env vars (outside chat) if not already done after earlier testing.
-4. **Prisma 6 CLI audit advisories:** 4 high-severity CLI/config-time advisories solely under `prisma@6.19.3` (`deepmerge-ts`, `effect`). Keep Prisma pinned at `6.19.3`; do not run `npm audit fix --force`.
-5. **Production readiness assessment:** **Ready for internship project demonstration** once the single `catalogue-client.tsx` fix is pushed and deployed to Vercel.
+1. **Resend live email delivery:** Requires a verified sending domain plus live `RESEND_API_KEY` and `EMAIL_FROM` in Vercel.
+2. **Neon password hygiene:** Rotate the Neon database password once more directly in the Neon Console + Vercel env vars (outside chat) if not already done after earlier testing.
+3. **Prisma 6 CLI audit advisories:** 4 high-severity CLI/config-time advisories solely under `prisma@6.19.3` (`deepmerge-ts`, `effect`). Keep Prisma pinned at `6.19.3`; do not run `npm audit fix --force`.
+4. **Production readiness assessment:** **Ready for internship project demonstration.** Both `BUG-001` (`72f3410`) and `BUG-002` (`ea48a9d`) are deployed and verified live on Vercel.
