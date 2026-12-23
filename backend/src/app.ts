@@ -48,3 +48,4 @@ export function createApp() {
  * and Vercel Serverless Functions (`api/index.ts`).
  */
 export const app = createApp();
+export default app;
